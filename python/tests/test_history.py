@@ -146,13 +146,22 @@ def test_raw_history_iterator_exhausted_keeps_stopping(
     dt = DeltaTable(tmp_path)
 
     raw = dt._table.history(None)
-    assert raw.latest_version == 1
     assert iter(raw) is raw
-    assert len(list(raw)) == 2
+    assert [version for version, _ in raw] == [1, 0]
     with pytest.raises(StopIteration):
         next(raw)
     with pytest.raises(StopIteration):
         next(raw)
+
+
+def test_history_bounded_at_loaded_version(
+    tmp_path: pathlib.Path, sample_table: Table
+):
+    _write_versions(tmp_path, sample_table, 3)
+    dt = DeltaTable(tmp_path, version=1)
+
+    assert [c["version"] for c in dt.history()] == [1, 0]
+    assert [c["version"] for c in dt.history(1)] == [1]
 
 
 def test_history_limit_zero_is_empty(tmp_path: pathlib.Path, sample_table: Table):
